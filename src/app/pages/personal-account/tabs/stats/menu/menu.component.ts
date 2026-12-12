@@ -29,10 +29,25 @@ export class MenuComponent implements OnInit {
     // { code: '810632', name: 'Ячейки', access: '', managerDocType: 2, navigate: ['cells'] },
   ];
 
+  private readonly savedPeriodStorageKey = 'directorAnalyticsSavedPeriod';
+  private readonly periodSettingsStorageKey = 'directorAnalyticsSettings';
+  showPeriodSettings = false;
+  savePeriodsEnabled = true;
+  savedPeriodDisplayMode: 'popup' | 'inline' = 'popup';
+  showRestorePeriodModal = false;
+  savedPeriodLabel = '';
+  private savedPeriodToRestore?: {
+    type: 'year' | 'quarter' | 'month';
+    year: number;
+    quarter?: number;
+    month?: number;
+  };
+
   constructor(private jwtService: JwtService, private directorService: DirectorService) {
-    // Устанавливаем текущий год по умолчанию
-    const currentYear = new Date().getFullYear();
-    this.selectedYear = currentYear;
+    // По умолчанию выбран текущий календарный месяц.
+    const now = new Date();
+    this.selectedYear = now.getFullYear();
+    this.selectedMonth = now.getMonth() + 1;
   }
 
   decodedRole: any[] = [];
@@ -45,7 +60,8 @@ export class MenuComponent implements OnInit {
 
   ngOnInit(): void {
     this.generateYears();
-    this.updatePeriod();
+    this.loadPeriodSettings();
+    this.restoreSavedPeriodOrUseCurrentMonth();
     this.directorService.someVariable$.subscribe((value: any) => {
       this.isVisible = value
     })
@@ -104,7 +120,7 @@ export class MenuComponent implements OnInit {
 
   // Текущие значения
   selectedYear: number;
-  selectedPeriodType: 'year' | 'quarter' | 'month' = 'year';
+  selectedPeriodType: 'year' | 'quarter' | 'month' = 'month';
   selectedQuarter?: number;
   selectedMonth?: number;
 
@@ -142,6 +158,181 @@ export class MenuComponent implements OnInit {
 
   onMonthChange() {
     this.updatePeriod();
+  }
+
+  /**
+   * При повторном открытии аналитики предлагаем восстановить последний выбранный период.
+   * Если пользователь отказывается, сохранённый период удаляется и используется текущий месяц.
+   */
+  /**
+   * Если сохранённый период существует, показываем собственное модальное окно.
+   * До выбора пользователя не применяем период, чтобы не запускать загрузку дважды.
+   */
+  private loadPeriodSettings(): void {
+    try {
+      const raw = localStorage.getItem(this.periodSettingsStorageKey);
+      const settings = raw ? JSON.parse(raw) : {};
+      this.savePeriodsEnabled = settings.savePeriodsEnabled !== false;
+      this.savedPeriodDisplayMode = settings.savedPeriodDisplayMode === 'inline' ? 'inline' : 'popup';
+    } catch (error) {
+      console.warn('Не удалось прочитать настройки периода:', error);
+      this.savePeriodsEnabled = true;
+      this.savedPeriodDisplayMode = 'popup';
+    }
+  }
+
+  private readSavedPeriod(): { type: 'year' | 'quarter' | 'month'; year: number; quarter?: number; month?: number } | null {
+    const raw = localStorage.getItem(this.savedPeriodStorageKey);
+    if (!raw) return null;
+
+    try {
+      const value = JSON.parse(raw);
+      // Значения из HTML select могут сохраняться строками — приводим их к числам.
+      const year = Number(value.year);
+      const quarter = value.quarter == null ? undefined : Number(value.quarter);
+      const month = value.month == null ? undefined : Number(value.month);
+      const type = value.type;
+
+      if (!['year', 'quarter', 'month'].includes(type) || !Number.isInteger(year) || year < 1) {
+        throw new Error('Некорректный тип или год сохранённого периода');
+      }
+      if (type === 'quarter' && (!Number.isInteger(quarter) || quarter! < 1 || quarter! > 4)) {
+        throw new Error('Некорректный квартал');
+      }
+      if (type === 'month' && (!Number.isInteger(month) || month! < 1 || month! > 12)) {
+        throw new Error('Некорректный месяц');
+      }
+
+      return { type, year, quarter, month };
+    } catch (error) {
+      console.warn('Сохранённый период повреждён, удаляем его:', error);
+      localStorage.removeItem(this.savedPeriodStorageKey);
+      return null;
+    }
+  }
+
+  private persistPeriodSettings(): void {
+    localStorage.setItem(this.periodSettingsStorageKey, JSON.stringify({
+      savePeriodsEnabled: this.savePeriodsEnabled,
+      savedPeriodDisplayMode: this.savedPeriodDisplayMode
+    }));
+  }
+
+  togglePeriodSettings(): void {
+    this.showPeriodSettings = !this.showPeriodSettings;
+  }
+
+  onSavePeriodsToggle(enabled: boolean): void {
+    this.savePeriodsEnabled = enabled;
+    this.persistPeriodSettings();
+
+    if (!enabled) {
+      localStorage.removeItem(this.savedPeriodStorageKey);
+      this.savedPeriodToRestore = undefined;
+      this.showRestorePeriodModal = false;
+    } else if (this.currentPeriod && !this.isCurrentCalendarMonth(this.currentPeriod)) {
+      this.saveCurrentPeriod();
+    }
+  }
+
+  onSavedPeriodDisplayModeChange(mode: 'popup' | 'inline'): void {
+    this.savedPeriodDisplayMode = mode;
+    this.persistPeriodSettings();
+
+    if (mode === 'inline' && this.savePeriodsEnabled) {
+      const saved = this.readSavedPeriod();
+      if (saved && !this.isCurrentCalendarMonth(saved)) {
+        this.applyPeriod(saved);
+      } else {
+        this.applyCurrentMonth();
+      }
+    }
+  }
+
+  private isCurrentCalendarMonth(period: { type: 'year' | 'quarter' | 'month'; year: number; quarter?: number; month?: number }): boolean {
+    const now = new Date();
+    return period.type === 'month' &&
+      period.year === now.getFullYear() &&
+      period.month === now.getMonth() + 1;
+  }
+
+  private restoreSavedPeriodOrUseCurrentMonth(): void {
+    if (!this.savePeriodsEnabled) {
+      localStorage.removeItem(this.savedPeriodStorageKey);
+      this.applyCurrentMonth();
+      return;
+    }
+
+    const saved = this.readSavedPeriod();
+    if (!saved || this.isCurrentCalendarMonth(saved)) {
+      this.applyCurrentMonth();
+      return;
+    }
+
+    if (this.savedPeriodDisplayMode === 'inline') {
+      // Автоматический режим: применяем сохранённые значения сразу при входе.
+      this.applyPeriod(saved);
+      return;
+    }
+
+    this.savedPeriodToRestore = saved;
+    this.savedPeriodLabel = this.formatSavedPeriod(saved);
+    this.showRestorePeriodModal = true;
+  }
+
+  private applyPeriod(period: { type: 'year' | 'quarter' | 'month'; year: number; quarter?: number; month?: number }): void {
+    this.selectedPeriodType = period.type;
+    this.selectedYear = period.year;
+    this.selectedQuarter = period.quarter;
+    this.selectedMonth = period.month;
+    this.savedPeriodToRestore = undefined;
+    this.showRestorePeriodModal = false;
+    this.updatePeriod();
+  }
+
+  /** Восстановить период, сохранённый при предыдущем посещении. */
+  restoreSavedPeriod(): void {
+    const saved = this.savedPeriodToRestore;
+    if (saved) this.applyPeriod(saved);
+    else this.resetToCurrentMonth();
+  }
+
+  /** Удалить сохранение и перейти на текущий календарный месяц. */
+  resetToCurrentMonth(): void {
+    localStorage.removeItem(this.savedPeriodStorageKey);
+    this.savedPeriodToRestore = undefined;
+    this.showRestorePeriodModal = false;
+    this.applyCurrentMonth();
+  }
+
+  private applyCurrentMonth(): void {
+    const now = new Date();
+    this.selectedPeriodType = 'month';
+    this.selectedYear = now.getFullYear();
+    this.selectedMonth = now.getMonth() + 1;
+    this.selectedQuarter = undefined;
+    this.updatePeriod();
+  }
+
+  private formatSavedPeriod(period: { type: 'year' | 'quarter' | 'month'; year: number; quarter?: number; month?: number }): string {
+    if (period.type === 'year') return `год ${period.year}`;
+    if (period.type === 'quarter') return `${period.quarter} квартал ${period.year}`;
+    const monthName = this.months.find(month => month.value === period.month)?.label;
+    return `${monthName || period.month} ${period.year}`;
+  }
+
+  private saveCurrentPeriod(): void {
+    if (!this.savePeriodsEnabled || !this.currentPeriod) return;
+    if (this.isCurrentCalendarMonth(this.currentPeriod)) {
+      localStorage.removeItem(this.savedPeriodStorageKey);
+      return;
+    }
+    localStorage.setItem(this.savedPeriodStorageKey, JSON.stringify({
+      type: this.currentPeriod.type,
+      year: this.currentPeriod.year,
+      quarter: this.currentPeriod.quarter,
+      month: this.currentPeriod.month
+    }));
   }
 
   // Обновление периода на основе выбранных значений
@@ -191,6 +382,11 @@ export class MenuComponent implements OnInit {
       quarter: this.selectedQuarter,
       month: this.selectedMonth
     };
+
+    // Сохраняем только если пользователь включил эту настройку.
+    if (this.savePeriodsEnabled) {
+      this.saveCurrentPeriod();
+    }
 
     // Эмитируем событие
     this.periodChanged.emit(this.currentPeriod);

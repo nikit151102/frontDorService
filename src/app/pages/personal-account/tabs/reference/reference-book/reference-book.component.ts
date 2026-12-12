@@ -97,11 +97,14 @@ export class ReferenceBookComponent implements OnInit, OnChanges {
   }
 
   loadDropdownsData() {
+    this.dropdownsData = {};
+    const dropdownFields = this.currentConfig?.formFields?.filter((field: any) => field.type === 'dropdown') || [];
 
-    const dropdownFields = this.currentConfig.formFields.filter((field: any) => field.type === 'dropdown');
-    console.log('dropdownFields', dropdownFields)
     dropdownFields.forEach((field: any) => {
-      if (field.endpoint) {
+      // Статические варианты из конфига не требуют запроса к API.
+      if (Array.isArray(field.options)) {
+        this.dropdownsData[field.field] = field.options;
+      } else if (field.endpoint) {
         this.referenceBookService.getDropdownData(field.endpoint).subscribe((response: any) => {
           this.dropdownsData[field.field] = response.data;
         });
@@ -121,9 +124,16 @@ export class ReferenceBookComponent implements OnInit, OnChanges {
     this.modalTitle = 'Создать запись';
     this.modalAction = 'Создать';
     this.modalData = {};
-    this.currentConfig = referenceConfig.find(config => config.endpoint === currentEndpoint);
+    this.currentConfig = referenceConfig.find(config => config.typeId === this.typeId)
+      || referenceConfig.find(config => config.endpoint === currentEndpoint);
     if (this.currentConfig) {
       this.formFields = this.currentConfig.formFields;
+      this.loadDropdownsData();
+      this.formFields.forEach((field: any) => {
+        if (field.field === 'isFired' && field.type === 'dropdown') {
+          this.modalData[field.field] = false;
+        }
+      });
     }
     this.isModalOpen = true;
     this.cdr.detectChanges();
@@ -230,6 +240,9 @@ export class ReferenceBookComponent implements OnInit, OnChanges {
       if (this.currentConfig.pageTitle == 'Сотрудники') {
         this.modalData.employeeType = 2
       }
+      if (this.currentConfig.pageTitle === 'Водители' || this.currentConfig.pageTitle === 'Сотрудники') {
+        this.modalData.isFired = this.modalData.isFired === true || this.modalData.isFired === 'true';
+      }
       this.createRecord(this.modalData);
     } else {
       const allowedFields = this.formFields.map((field: any) => field.field);
@@ -251,6 +264,10 @@ export class ReferenceBookComponent implements OnInit, OnChanges {
       //    }
       //   }
       // });
+
+      if (this.currentConfig.pageTitle === 'Водители' || this.currentConfig.pageTitle === 'Сотрудники') {
+        this.modalData.isFired = this.modalData.isFired === true || this.modalData.isFired === 'true';
+      }
 
       // Дополнительно добавляем id в modalData
       Object.assign(this.modalData, { id: idRecord });

@@ -440,3 +440,54 @@ tfoot {
     margin-left: 8px;
     vertical-align: middle;
 }
+
+/* Ненавязчивый доступ к отчётам */
+.report-toolbar {
+    display: flex;
+    align-items: center;
+    min-height: 28px;
+    margin: 0 0 5px auto;
+    position: relative;
+    z-index: 20;
+}
+.report-control { position: relative; margin-left: auto; }
+.report-trigger {
+    width: 28px; height: 26px; padding: 0; border: 1px solid transparent;
+    border-radius: 5px; background: transparent; color: #78818b; cursor: pointer;
+    opacity: .58; transition: opacity .15s, background .15s, border-color .15s;
+}
+.report-trigger:hover, .report-trigger:focus-visible { opacity: 1; background: #f3f5f7; border-color: #e1e5e9; outline: none; }
+.report-trigger-icon { font-size: 17px; line-height: 1; }
+.report-menu {
+    position: absolute; right: 0; top: 31px; min-width: 245px; padding: 5px;
+    background: #fff; border: 1px solid #e1e5e9; border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.12); z-index: 50;
+}
+.report-menu-item { display: block; width: 100%; padding: 9px 11px; border: 0; border-radius: 5px;
+    background: transparent; color: #303943; text-align: left; font-size: 12px; cursor: pointer; }
+.report-menu-item:hover:not(:disabled) { background: #f3f6f9; }
+.report-menu-item:disabled { opacity: .55; cursor: wait; }
+.report-menu-loading, .report-error { padding: 7px 10px; color: #b42318; font-size: 12px; }
+.report-menu-loading { color: #667085; }
+.report-error { margin-left: 8px; }
+.report-preview-backdrop { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center;
+    padding: 24px; background: rgba(15, 23, 42, .48); }
+.report-preview { width: min(1100px, 96vw); max-height: 90vh; display: flex; flex-direction: column;
+    background: #fff; border-radius: 10px; box-shadow: 0 18px 55px rgba(0,0,0,.25); overflow: hidden; }
+.report-preview-header { display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    padding: 14px 18px; border-bottom: 1px solid #e7e9ec; color: #263238; font-size: 13px; }
+.report-preview-subtitle { margin-top: 3px; color: #7b8490; font-size: 11px; }
+.report-close { border: 0; background: transparent; color: #667085; font-size: 25px; cursor: pointer; }
+.report-sheet-tabs { display: flex; gap: 4px; padding: 7px 12px 0; border-bottom: 1px solid #e7e9ec; }
+.report-sheet-tabs button { padding: 7px 11px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: #667085; cursor: pointer; font-size: 12px; }
+.report-sheet-tabs button.active { border-bottom-color: #4776b8; color: #315f9d; }
+.report-preview-table-wrap { overflow: auto; min-height: 180px; flex: 1; }
+.report-preview-table { border-collapse: collapse; width: max-content; min-width: 100%; font-size: 11px; color: #344054; }
+.report-preview-table td { min-width: 85px; max-width: 280px; padding: 7px 9px; border: 1px solid #e4e7ec; white-space: pre-wrap; overflow-wrap: anywhere; }
+.report-preview-table tr:first-child td { position: sticky; top: 0; background: #f3f5f8; font-weight: 600; z-index: 1; }
+.report-preview-empty { padding: 28px; text-align: center; color: #667085; }
+.report-preview-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid #e7e9ec; }
+.report-preview-footer button { padding: 8px 13px; border-radius: 6px; border: 1px solid #d0d5dd; background: #fff; color: #344054; font-size: 12px; cursor: pointer; }
+.report-preview-footer .report-download { border-color: #315f9d; background: #315f9d; color: #fff; }
+.report-preview-footer .report-download.secondary { border-color: #667085; background: #667085; }
+@media (max-width: 600px) { .report-preview-backdrop { padding: 8px; } .report-preview { width: 100%; max-height: 94vh; } .report-preview-footer { flex-wrap: wrap; } }

@@ -54,24 +54,16 @@ export class CarsService {
       this.queryData.filters = [];
     }
 
-    const dateTimeFilter = this.queryData.filters.find(f => f.field === 'dateTime');
-    const docInvoiceDateTimeFilter = this.queryData.filters.find(f => f.field === 'docInvoice.dateTime');
-
-    if (dateTimeFilter && docInvoiceDateTimeFilter) {
-      dateTimeFilter.values = [startDate, endDate];
-      docInvoiceDateTimeFilter.values = [startDate, endDate];
-    } else {
-      this.queryData.filters.push({
-        field: 'dateTime',
-        values: [startDate, endDate],
-        type: 9
-      },
-        {
-          field: 'docInvoice.dateTime',
-          values: [startDate, endDate],
-          type: 9
-        });
-    }
+    const dateFields = ['dateTime', 'docInvoice.dateTime'];
+    dateFields.forEach(field => {
+      const existing = this.queryData.filters!.find(filter => filter.field === field);
+      if (existing) {
+        existing.values = [startDate, endDate];
+        existing.type = 9;
+      } else {
+        this.queryData.filters!.push({ field, values: [startDate, endDate], type: 9 });
+      }
+    });
   }
 
   setActiveData(tab: any) {
@@ -115,6 +107,36 @@ export class CarsService {
     });
   }
 
+
+
+  /** Генерация одного из пяти отчётов аналитики транспорта. */
+  generateTransportReport(report: 'print' | 'val' | 'garage' | 'OfficeSalary' | 'DriverSalary', query: QueryDto): Observable<any> {
+    const token = localStorage.getItem('YXV0aFRva2Vu');
+    const headers = new HttpHeaders({
+      'Accept': 'application/json',
+      'Authorization': `Bearer ${token}`
+    });
+    const baseUrl = `${environment.apiUrl}`;
+    const url = `${baseUrl}/api/reports/analytics/transport/${report === 'print' ? 'print' : `detail/${report}`}`;
+
+    return this.http.post<any>(url, query, { headers });
+  }
+
+  /** Загружает сформированный отчёт как Blob (для предпросмотра/скачивания). */
+  downloadReportFile(downloadUrl: string): Observable<Blob> {
+    const token = localStorage.getItem('YXV0aFRva2Vu');
+    const baseUrl = `${environment.apiUrl}`.replace(/\/$/, '');
+    const url = /^https?:\/\//i.test(downloadUrl)
+      ? downloadUrl
+      : `${baseUrl}/${downloadUrl.replace(/^\//, '')}`;
+
+    return this.http.get(url, {
+      headers: new HttpHeaders({
+        'Authorization': `Bearer ${token}`
+      }),
+      responseType: 'blob'
+    });
+  }
 
   onFilterChange(filter: FilterDto) {
     if (!this.queryData.filters) this.queryData.filters = [];

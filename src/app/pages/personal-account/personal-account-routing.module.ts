@@ -5,6 +5,7 @@ import { LoadingComponent } from './tabs/loading/loading.component';
 import { ReferenceComponent } from '../personal-account/components/reference/reference.component'
 import { REFERENCES_CONFIG } from './tabs/configs/references-director-menu.config';
 import { referenceConfig } from './tabs/configs/ReferenceDirectorConf';
+import { ControllerComponent } from './tabs/controller/controller.component';
 
 const routes: Routes = [
   {
@@ -35,6 +36,9 @@ const routes: Routes = [
       },
       {
         path: 'director', loadChildren: () => import('./tabs/principal/principal-routing.module').then(m => m.PrincipalTabRoutingModule)
+      },
+      {
+        path: 'controller', loadChildren: () => import('./tabs/controller/controller-routing.module').then(m => m.ControllerRoutingModule)
       },
       {
         path: 'stats', loadChildren: () => import('./tabs/stats/director.module').then(m => m.DirectorModule)

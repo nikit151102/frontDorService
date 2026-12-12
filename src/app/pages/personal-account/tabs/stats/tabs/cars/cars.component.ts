@@ -12,6 +12,8 @@ import { ProductsService } from '../../../../components/products/products.servic
 import { CarsService } from './cars.service';
 import { columns, oldTotalInfoColumn, totalInfoColumn, viewDataColumns } from './config';
 import { FormatingDataService } from '../../../../../../services/formating-data.service';
+import * as XLSX from 'xlsx';
+import { finalize } from 'rxjs/operators';
 
 @Component({
   selector: 'app-cars',
@@ -34,6 +36,23 @@ export class CarsComponent implements OnInit {
   oldTotalInfoColumn = oldTotalInfoColumn;
   viewDataColumns: any = viewDataColumns;
   oldTotalInfo = signal<any>(null);
+
+  reportMenuVisible = false;
+  reportLoading = false;
+  reportError = '';
+  previewVisible = false;
+  previewFileName = '';
+  previewSheets: { name: string; rows: any[][] }[] = [];
+  activePreviewSheet = 0;
+  generatedFiles: { xlsx?: { fileName: string; downloadUrl: string }; pdf?: { fileName: string; downloadUrl: string } } = {};
+
+  readonly reportOptions = [
+    { key: 'print', label: 'Полная статистика', access: 'admin' },
+    { key: 'val', label: 'Детализация валовой суммы', access: 'director' },
+    { key: 'garage', label: 'Детализация гаража', access: 'director2' },
+    { key: 'OfficeSalary', label: 'Зарплата офиса', access: 'director' },
+    { key: 'DriverSalary', label: 'Зарплата водителей', access: 'director' }
+  ] as const;
 
   @Input() actions: { label: string, action: string }[] = [];
   @Input() productService!: any;
@@ -137,6 +156,137 @@ export class CarsComponent implements OnInit {
   }
 
 
+  /** Полный отчёт показываем только пользователю Арам с административной ролью. */
+  get canPrintFullReport(): boolean {
+    try {
+      const token = localStorage.getItem('YXV0aFRva2Vu');
+      if (!token) return false;
+      const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+      const identity = [payload.name, payload.unique_name, payload.preferred_username, payload.username, payload.email]
+        .filter(Boolean).join(' ').toLowerCase();
+      const roles = payload.role ?? payload.roles ?? payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'];
+      const roleText = (Array.isArray(roles) ? roles.join(' ') : String(roles ?? '')).toLowerCase();
+      return identity.includes('арам') || identity.includes('aram') ? (!roleText || roleText.includes('admin') || roleText.includes('director')) : false;
+    } catch {
+      return false;
+    }
+  }
+
+  get visibleReportOptions() {
+    return this.reportOptions.filter(option => option.key !== 'print' || this.canPrintFullReport);
+  }
+
+  toggleReportMenu(): void {
+    this.reportMenuVisible = !this.reportMenuVisible;
+    this.reportError = '';
+  }
+
+  generateReport(report: typeof this.reportOptions[number]['key']): void {
+    if (this.reportLoading) return;
+    this.reportLoading = true;
+    this.reportError = '';
+    const query: any = JSON.parse(JSON.stringify(this.productsServ.queryData || {}));
+    query.filters = query.filters || [];
+    query.sorts = query.sorts || [];
+    query.page = 0;
+    query.pageSize = this.productsServ.pageSize || 30;
+
+    // Для зарплат и гаража период берётся по дате документа счёта.
+    const periodFilter = query.filters.find((filter: any) => filter.field === 'docInvoice.dateTime');
+    if (!periodFilter) {
+      const dateFilter = query.filters.find((filter: any) => filter.field === 'dateTime');
+      if (dateFilter) query.filters.push({ ...dateFilter, field: 'docInvoice.dateTime', type: 9 });
+    }
+
+    this.productsServ.generateTransportReport(report, query)
+      .subscribe({
+        next: (response: any) => {
+          this.reportMenuVisible = false;
+          this.reportLoading = false;
+          if (report === 'print') {
+            this.generatedFiles = { xlsx: response?.xlsx, pdf: response?.pdf };
+            if (!response?.xlsx?.downloadUrl) { this.reportError = 'Сервер не вернул ссылку на Excel-файл.'; return; }
+            this.openExcelPreview(response.xlsx);
+          } else {
+            const file = response?.file || response;
+            if (!file?.downloadUrl) { this.reportError = response?.message || 'Сервер не вернул ссылку на файл.'; return; }
+            this.generatedFiles = { xlsx: file };
+            this.openExcelPreview(file);
+          }
+        },
+        error: error => {
+          this.reportLoading = false;
+          console.error('Ошибка формирования отчёта:', error);
+          this.reportError = error?.error?.message || 'Не удалось сформировать отчёт. Проверьте права доступа и попробуйте ещё раз.';
+        }
+      });
+  }
+
+  private openExcelPreview(file: { fileName: string; downloadUrl: string }): void {
+    this.reportLoading = true;
+    this.productsServ.downloadReportFile(file.downloadUrl)
+      .pipe(finalize(() => this.reportLoading = false))
+      .subscribe({
+        next: blob => {
+          blob.arrayBuffer().then(buffer => {
+            const workbook = XLSX.read(buffer, { type: 'array', cellDates: true });
+            this.previewSheets = workbook.SheetNames.map(name => ({
+              name,
+              rows: XLSX.utils.sheet_to_json(workbook.Sheets[name], { header: 1, raw: false, defval: '' }) as any[][]
+            }));
+            this.activePreviewSheet = 0;
+            this.previewFileName = file.fileName;
+            this.previewVisible = true;
+          }).catch(error => {
+            console.error('Ошибка чтения Excel:', error);
+            this.reportError = 'Не удалось прочитать Excel-файл для предпросмотра.';
+          });
+        },
+        error: error => {
+          console.error('Ошибка загрузки Excel:', error);
+          this.reportError = 'Не удалось загрузить Excel для предпросмотра.';
+        }
+      });
+  }
+
+  downloadReport(file?: { fileName: string; downloadUrl: string }): void {
+    const target = file || this.generatedFiles.xlsx;
+    if (!target?.downloadUrl) return;
+    this.productsServ.downloadReportFile(target.downloadUrl).subscribe({
+      next: blob => {
+        const objectUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = objectUrl;
+        link.download = target.fileName || 'report.xlsx';
+        link.click();
+        URL.revokeObjectURL(objectUrl);
+      },
+      error: error => {
+        console.error('Ошибка скачивания отчёта:', error);
+        this.reportError = 'Не удалось скачать файл.';
+      }
+    });
+  }
+
+  downloadPdf(): void {
+    const file = this.generatedFiles.pdf;
+    if (!file?.downloadUrl) return;
+    this.productsServ.downloadReportFile(file.downloadUrl).subscribe({
+      next: blob => {
+        const objectUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = objectUrl;
+        link.download = file.fileName || 'report.pdf';
+        link.click();
+        URL.revokeObjectURL(objectUrl);
+      },
+      error: error => {
+        console.error('Ошибка скачивания PDF:', error);
+        this.reportError = 'Не удалось скачать PDF.';
+      }
+    });
+  }
+
   ngOnInit() {
     this.productsServ.endpoint = this.endpoint;
     this.productsServ.products = [];
@@ -159,6 +309,18 @@ export class CarsComponent implements OnInit {
         this.productsServ.queryData.filters.push(filter);
       }
     });
+
+    // Если период ещё не выбран, устанавливаем текущий календарный месяц.
+    const hasDocumentPeriod = this.productsServ.queryData.filters.some(filter => filter.field === 'dateTime' && filter.values?.length === 2);
+    const hasInvoicePeriod = this.productsServ.queryData.filters.some(filter => filter.field === 'docInvoice.dateTime' && filter.values?.length === 2);
+    const hasPeriod = hasDocumentPeriod && hasInvoicePeriod;
+    if (!hasPeriod) {
+      const now = new Date();
+      const start = new Date(now.getFullYear(), now.getMonth(), 1);
+      const end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+      const toIsoDate = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+      this.productsServ.setPeriod(toIsoDate(start), toIsoDate(end));
+    }
 
     // this.loadProducts()
     this.selectedColumns = this.columns.map((col: any) => col.field);

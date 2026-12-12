@@ -19,6 +19,45 @@
 
 
      <div class="period-selector">
+      <button
+        type="button"
+        class="period-settings-trigger"
+        title="Настройки сохранения периода"
+        aria-label="Настройки сохранения периода"
+        (click)="togglePeriodSettings()"
+      >⚙</button>
+
+      <div class="period-settings-panel" *ngIf="showPeriodSettings">
+        <div class="period-settings-heading">
+          <strong>Настройки периода</strong>
+          <button type="button" class="period-settings-close" aria-label="Закрыть"
+            (click)="showPeriodSettings = false">×</button>
+        </div>
+
+        <label class="period-settings-check">
+          <input type="checkbox" [ngModel]="savePeriodsEnabled"
+            (ngModelChange)="onSavePeriodsToggle($event)">
+          <span>Сохранять выбранные периоды</span>
+        </label>
+
+        <div class="period-settings-mode" [class.is-disabled]="!savePeriodsEnabled">
+          <span class="period-settings-label">Как открывать сохранённый период</span>
+          <label>
+            <input type="radio" name="savedPeriodDisplayMode" value="popup"
+              [ngModel]="savedPeriodDisplayMode"
+              (ngModelChange)="onSavedPeriodDisplayModeChange($event)"
+              [disabled]="!savePeriodsEnabled">
+            Предлагать восстановить в окне
+          </label>
+          <label>
+            <input type="radio" name="savedPeriodDisplayMode" value="inline"
+              [ngModel]="savedPeriodDisplayMode"
+              (ngModelChange)="onSavedPeriodDisplayModeChange($event)"
+              [disabled]="!savePeriodsEnabled">
+            Сразу открывать сохранённый
+          </label>
+        </div>
+      </div>
               <!-- Информация о выбранном периоде -->
       <div class="period-info" *ngIf="currentPeriod">
         <h4>Выбранный период:</h4>
@@ -87,3 +126,40 @@
 
     </div>
 </div>
+
+<!-- Диалог восстановления ранее выбранного периода -->
+<div class="period-modal-backdrop" *ngIf="showRestorePeriodModal" (click)="resetToCurrentMonth()">
+  <section
+    class="period-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="restore-period-title"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="period-modal-icon" aria-hidden="true">
+      <span class="period-modal-icon-arrow">↻</span>
+    </div>
+
+    <h2 id="restore-period-title">Сохранённый период</h2>
+    <p class="period-modal-description">
+      У вас остался выбранный ранее период. Хотите продолжить работу с ним?
+    </p>
+
+    <div class="period-modal-saved">
+      <span class="period-modal-saved-caption">Сохранённый период</span>
+      <strong>{{ savedPeriodLabel }}</strong>
+    </div>
+
+    <div class="period-modal-actions">
+      <button type="button" class="period-modal-btn period-modal-btn-primary"
+        (click)="restoreSavedPeriod()">
+        Восстановить период
+      </button>
+      <button type="button" class="period-modal-btn period-modal-btn-secondary"
+        (click)="resetToCurrentMonth()">
+        Сбросить на текущий месяц
+      </button>
+    </div>
+  </section>
+</div>
+

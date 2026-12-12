@@ -1,3 +1,51 @@
+<div class="report-toolbar">
+    <div class="report-control">
+        <button type="button" class="report-trigger" (click)="toggleReportMenu()"
+            [attr.aria-expanded]="reportMenuVisible" title="Сформировать отчёт" aria-label="Сформировать отчёт">
+            <span class="report-trigger-icon">▤</span>
+        </button>
+        <div class="report-menu" *ngIf="reportMenuVisible">
+            <button type="button" class="report-menu-item" *ngFor="let report of visibleReportOptions"
+                [disabled]="reportLoading" (click)="generateReport(report.key)">
+                {{ report.label }}
+            </button>
+            <div class="report-menu-loading" *ngIf="reportLoading">Формирование отчёта…</div>
+        </div>
+    </div>
+    <span class="report-error" *ngIf="reportError">{{ reportError }}</span>
+</div>
+
+<div class="report-preview-backdrop" *ngIf="previewVisible" (click)="previewVisible = false">
+    <section class="report-preview" role="dialog" aria-modal="true" aria-label="Предпросмотр отчёта" (click)="$event.stopPropagation()">
+        <header class="report-preview-header">
+            <div>
+                <strong>{{ previewFileName }}</strong>
+                <div class="report-preview-subtitle">Предварительный просмотр Excel</div>
+            </div>
+            <button type="button" class="report-close" aria-label="Закрыть" (click)="previewVisible = false">×</button>
+        </header>
+        <nav class="report-sheet-tabs" *ngIf="previewSheets.length > 1">
+            <button type="button" *ngFor="let sheet of previewSheets; let i = index"
+                [class.active]="activePreviewSheet === i" (click)="activePreviewSheet = i">{{ sheet.name }}</button>
+        </nav>
+        <div class="report-preview-table-wrap" *ngIf="previewSheets.length">
+            <table class="report-preview-table">
+                <tbody>
+                    <tr *ngFor="let row of previewSheets[activePreviewSheet]?.rows">
+                        <td *ngFor="let cell of row">{{ cell }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="report-preview-empty" *ngIf="!previewSheets.length">В файле нет данных для отображения.</div>
+        <footer class="report-preview-footer">
+            <button type="button" class="report-download" (click)="downloadReport()">Скачать Excel</button>
+            <button type="button" class="report-download secondary" *ngIf="generatedFiles.pdf" (click)="downloadPdf()">Скачать PDF</button>
+            <button type="button" class="report-cancel" (click)="previewVisible = false">Закрыть</button>
+        </footer>
+    </section>
+</div>
+
 <!-- <app-invoices-form [invoiceId]="selectInvoiceId" [counterpartyId]="counterpartyId"
     [isEditInvoice]="isEditInvoice"></app-invoices-form> -->
 

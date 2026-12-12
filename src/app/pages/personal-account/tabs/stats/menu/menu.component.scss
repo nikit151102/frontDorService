@@ -238,3 +238,219 @@ select.form-control {
 .period-selector>*:first-child {
   margin-top: 0;
 }
+
+
+/* Модальное окно восстановления сохранённого периода */
+.period-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(4px);
+  animation: periodModalFadeIn 0.18s ease-out;
+}
+
+.period-modal {
+  width: 100%;
+  max-width: 440px;
+  padding: 30px;
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(15, 23, 42, 0.22);
+  text-align: center;
+  animation: periodModalAppear 0.22s ease-out;
+}
+
+.period-modal-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 17px;
+  border-radius: 16px;
+  background: #eef4ff;
+  color: #3569c8;
+}
+
+.period-modal-icon-arrow { font-size: 30px; line-height: 1; }
+
+.period-modal h2 {
+  margin: 0 0 9px;
+  color: #172033;
+  font-size: 21px;
+  font-weight: 650;
+  letter-spacing: -0.3px;
+}
+
+.period-modal-description {
+  margin: 0 auto 20px;
+  max-width: 340px;
+  color: #647084;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.period-modal-saved {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 22px;
+  padding: 14px 16px;
+  border: 1px solid #e3eaf5;
+  border-radius: 12px;
+  background: #f7f9fd;
+}
+
+.period-modal-saved-caption { color: #778398; font-size: 12px; }
+.period-modal-saved strong { color: #24334d; font-size: 16px; font-weight: 650; }
+
+.period-modal-actions { display: flex; flex-direction: column; gap: 10px; }
+
+.period-modal-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  width: 100%;
+  padding: 11px 16px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.period-modal-btn:active { transform: translateY(1px); }
+.period-modal-btn-primary { background: #3569c8; color: #fff; }
+.period-modal-btn-primary:hover { background: #2858ae; }
+.period-modal-btn-secondary { border-color: #dce3ed; background: #fff; color: #4b5870; }
+.period-modal-btn-secondary:hover { border-color: #bdc9da; background: #f7f9fc; }
+
+@keyframes periodModalFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes periodModalAppear {
+  from { opacity: 0; transform: translateY(8px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 480px) {
+  .period-modal { padding: 24px 20px; border-radius: 16px; }
+}
+
+
+/* Ненавязчивые настройки сохранения периода */
+.period-selector {
+  position: relative;
+  padding-right: 34px;
+}
+
+.period-settings-trigger {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  z-index: 3;
+  width: 25px;
+  height: 25px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #a0a8b5;
+  font-size: 15px;
+  line-height: 25px;
+  cursor: pointer;
+  opacity: 0.62;
+  transition: color 0.18s ease, background 0.18s ease, opacity 0.18s ease;
+}
+
+.period-settings-trigger:hover,
+.period-settings-trigger:focus-visible {
+  color: #526782;
+  background: #edf1f7;
+  opacity: 1;
+  outline: none;
+}
+
+.period-settings-panel {
+  position: absolute;
+  top: 34px;
+  right: 4px;
+  z-index: 10001;
+  width: min(310px, calc(100vw - 32px));
+  padding: 15px;
+  border: 1px solid #e4e9f0;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(25, 39, 61, 0.16);
+  color: #354156;
+  animation: periodModalAppear 0.16s ease-out;
+}
+
+.period-settings-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 13px;
+  color: #29364b;
+  font-size: 14px;
+}
+
+.period-settings-close {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #8993a2;
+  font-size: 20px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.period-settings-close:hover { background: #f0f3f7; color: #39465b; }
+
+.period-settings-check,
+.period-settings-mode label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: #4c596d;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.period-settings-check input,
+.period-settings-mode input {
+  accent-color: #3569c8;
+}
+
+.period-settings-mode {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #edf0f4;
+}
+
+.period-settings-label {
+  margin-bottom: 1px;
+  color: #8490a1;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.period-settings-mode.is-disabled { opacity: 0.45; }

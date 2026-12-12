@@ -20,6 +20,19 @@ export const referenceConfig = [
         ],
     },
     {
+        typeId: '2301356345',
+        endpoint: 'api/Entities/Position',
+        pageTitle: 'Должности',
+        tableColumns: [
+            { label: 'Код', field: 'code', type: 'string', width: '25%' },
+            { label: 'Наименование', field: 'name', type: 'string', width: '25%' },
+        ],
+        formFields: [
+            { label: 'Код', field: 'code', type: 'text', visible: true },
+            { label: 'Наименование', field: 'name', type: 'text', visible: true },
+        ],
+    },
+    {
         typeId: '915825',
         endpoint: 'api/Entities/MeasurementUnit',
         pageTitle: 'Единицы измерения',
@@ -115,15 +128,17 @@ export const referenceConfig = [
         pageTitle: 'Водители',
         employeeType: 1,
         tableColumns: [
-            { label: 'Фамилия', field: 'surname', type: 'string', width: '49%' },
-            { label: 'Имя', field: 'name', type: 'string', width: '49%' },
-            { label: 'Отчество', field: 'patronymic', type: 'string', width: '49%' },
+            { label: 'Фамилия', field: 'surname', type: 'string', width: '25%' },
+            { label: 'Имя', field: 'name', type: 'string', width: '25%' },
+            { label: 'Отчество', field: 'patronymic', type: 'string', width: '25%' },
+            { label: 'Статус', field: 'isFired', type: 'booleanStatus', width: '25%' },
 
         ],
         formFields: [
-            { label: 'Фамилия', field: 'surname', type: 'text', visible: true  },
+            { label: 'Фамилия', field: 'surname', type: 'text', visible: true },
             { label: 'Имя', field: 'name', type: 'text', visible: true },
             { label: 'Отчество', field: 'patronymic', type: 'text', visible: true },
+            { label: 'Статус', field: 'isFired', type: 'dropdown', options: [{ id: false, name: 'Работает' }, { id: true, name: 'Уволен' }], visible: true },
         ],
     },
     {
@@ -132,15 +147,17 @@ export const referenceConfig = [
         pageTitle: 'Сотрудники',
         employeeType: 2,
         tableColumns: [
-            { label: 'Фамилия', field: 'surname', type: 'string', width: '49%' },
-            { label: 'Имя', field: 'name', type: 'string', width: '49%' },
-            { label: 'Отчество', field: 'patronymic', type: 'string', width: '49%' },
+            { label: 'Фамилия', field: 'surname', type: 'string', width: '25%' },
+            { label: 'Имя', field: 'name', type: 'string', width: '25%' },
+            { label: 'Отчество', field: 'patronymic', type: 'string', width: '25%' },
+            { label: 'Статус', field: 'isFired', type: 'booleanStatus', width: '25%' },
 
         ],
         formFields: [
-            { label: 'Фамилия', field: 'surname', type: 'text', visible: true  },
+            { label: 'Фамилия', field: 'surname', type: 'text', visible: true },
             { label: 'Имя', field: 'name', type: 'text', visible: true },
             { label: 'Отчество', field: 'patronymic', type: 'text', visible: true },
+            { label: 'Статус', field: 'isFired', type: 'dropdown', options: [{ id: false, name: 'Работает' }, { id: true, name: 'Уволен' }], visible: true },
         ],
     },
 ];

@@ -53,7 +53,7 @@
                         </ng-container>
                         <ng-template #normalField>
                             <span>
-                                {{ getNestedValue(product, col.field) }}
+                                {{ col.type === 'booleanStatus' ? (product[col.field] ? 'Уволен' : 'Работает') : getNestedValue(product, col.field) }}
                             </span>
                         </ng-template>
                     </td>

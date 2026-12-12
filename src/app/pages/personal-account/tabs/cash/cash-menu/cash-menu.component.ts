@@ -23,6 +23,7 @@ export class CashMenuComponent implements OnInit {
     { name: 'Снабженец', access: 'SupplierAccess', antonCashType: 4 },
     { name: 'Директор', access: 'Director2Access', antonCashType: 6 },
     { name: 'Расчетный счет', access: 'Director2Access', antonCashType: 7 },
+    { name: 'Контролер', access: 'ControllerAccess', antonCashType: 8 },
 
   ];
   // items: any[] = [
