@@ -97,7 +97,7 @@ export const CONFIGS = [
         code: '349246',
         name: 'ЗП водителей',
         endpoint: '/api/CommercialWork/DocInvoice/DocDirector/Filter',
-        employeeType: 2,
+        employeeType: 1,
         totalInfoColumn: [
             { columnNum: 0, value: 'totalCount' },
             { columnNum: 2, value: 'totalExpenseSum' },
@@ -109,7 +109,7 @@ export const CONFIGS = [
         code: '349143',
         name: 'ЗП сотрудников',
         endpoint: '/api/CommercialWork/DocInvoice/DocDirector/Filter',
-        employeeType: 1,
+        employeeType: 2,
         totalInfoColumn: [
             { columnNum: 0, value: 'totalCount' },
             { columnNum: 3, value: 'totalExpenseSum' },

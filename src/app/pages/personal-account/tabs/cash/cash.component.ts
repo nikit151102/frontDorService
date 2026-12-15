@@ -12,6 +12,7 @@ import { DimaBaseComponent } from './dimaBase/dima.component';
 import { CashMenuService } from './cash-menu/cash-menu.service';
 import { DriverSalaryComponent } from './driver-salary/driver-salary.component';
 import { PaymentAccountComponent } from './payment-account/payment-account.component';
+import { ControllerSalaryComponent } from './controller/driver-salary.component';
 
 enum CashType {
   MECHANIC = 'Механик',
@@ -25,7 +26,7 @@ enum CashType {
 
 @Component({
   selector: 'app-cash',
-  imports: [CommonModule, MechanicComponent, CashMenuComponent, AntonComponent, DimaComponent, EgorComponent, SupplierComponent, DimaBaseComponent, DriverSalaryComponent, PaymentAccountComponent],
+  imports: [CommonModule, MechanicComponent, CashMenuComponent, AntonComponent, DimaComponent, EgorComponent, SupplierComponent, DimaBaseComponent, DriverSalaryComponent, PaymentAccountComponent, ControllerSalaryComponent],
   templateUrl: './cash.component.html',
   styleUrl: './cash.component.scss'
 })
@@ -48,6 +49,7 @@ export class CashComponent implements OnInit {
       case 5: return 'Расчетный счет';
       case 6: return 'Директор';
       case 7: return 'Расчетный счет';
+      case 8: return 'Контролер';
       default: return 'Неизвестная вкладка';
     }
   }
@@ -110,7 +112,7 @@ export class CashComponent implements OnInit {
 
   getTotalInfo(data: any) {
     this.totalInfo = data;
-    console.log('vdsvdevdvd --------------------',data)
+    console.log('vdsvdevdvd --------------------', data)
   }
 
 }
