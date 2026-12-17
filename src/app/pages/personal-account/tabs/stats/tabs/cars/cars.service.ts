@@ -110,13 +110,16 @@ export class CarsService {
 
 
   /** Генерация одного из пяти отчётов аналитики транспорта. */
-  generateTransportReport(report: 'print' | 'val' | 'garage' | 'OfficeSalary' | 'DriverSalary', query: QueryDto): Observable<any> {
+  generateTransportReport(report: 'print' | 'val' | 'garage' | 'OfficeSalary' | 'DriverSalary', query: any): Observable<any> {
     const token = localStorage.getItem('YXV0aFRva2Vu');
     const headers = new HttpHeaders({
       'Accept': 'application/json',
       'Authorization': `Bearer ${token}`
     });
     const baseUrl = `${environment.apiUrl}`;
+    if (report == 'garage') {
+      delete query.sorts;
+    }
     const url = `${baseUrl}/api/reports/analytics/transport/${report === 'print' ? 'print' : `detail/${report}`}`;
 
     return this.http.post<any>(url, query, { headers });
