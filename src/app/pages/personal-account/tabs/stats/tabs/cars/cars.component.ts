@@ -47,7 +47,7 @@ export class CarsComponent implements OnInit {
   generatedFiles: { xlsx?: { fileName: string; downloadUrl: string }; pdf?: { fileName: string; downloadUrl: string } } = {};
 
   readonly reportOptions = [
-    { key: 'print', label: 'Полная статистика', access: 'admin' },
+    { key: 'print', label: 'Полная статистика', access: 'director' },
     { key: 'val', label: 'Детализация валовой суммы', access: 'director' },
     { key: 'garage', label: 'Детализация гаража', access: 'director2' },
     { key: 'OfficeSalary', label: 'Зарплата офиса', access: 'director' },
@@ -173,7 +173,7 @@ export class CarsComponent implements OnInit {
   }
 
   get visibleReportOptions() {
-    return this.reportOptions.filter(option => option.key !== 'print' || this.canPrintFullReport);
+    return this.reportOptions;
   }
 
   toggleReportMenu(): void {
@@ -187,7 +187,7 @@ export class CarsComponent implements OnInit {
     this.reportError = '';
     const query: any = JSON.parse(JSON.stringify(this.productsServ.queryData || {}));
     query.filters = query.filters || [];
-    query.sorts = query.sorts || [];
+
     query.page = 0;
     query.pageSize = this.productsServ.pageSize || 30;
 
