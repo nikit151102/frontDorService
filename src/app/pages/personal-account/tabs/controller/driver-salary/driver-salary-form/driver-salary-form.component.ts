@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, ElementRef, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges } from '@angular/core';
 import { FormsModule, ReactiveFormsModule, FormGroup, FormBuilder, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
@@ -164,73 +164,40 @@ export class DriverSalaryFormComponent implements OnInit, OnChanges {
     }
   }
 
-  @ViewChild('dateInput') dateInput!: ElementRef;
+  // Нативный date input открывает календарь сам по пользовательскому клику.
+  // Не вызываем showPicker() программно: отложенный вызов теряет user gesture.
 
-  showDatePickerWithMonth(event: Event) {
-    event.preventDefault();
-    const input = event.target as HTMLInputElement;
-    const selectedMonth = this.invoiceForm.get('selectedMonth')?.value;
-    const currentYear = new Date().getFullYear();
+  onDateChange(value: string): void {
+    if (!value) return;
 
-    if (selectedMonth) {
-      const defaultDate = new Date(currentYear, selectedMonth, 15);
-      const dateString = defaultDate.toISOString().split('T')[0];
+    const selectedDate = new Date(`${value}T00:00:00`);
+    if (Number.isNaN(selectedDate.getTime())) return;
 
-      input.value = dateString;
+    this.invoiceForm.patchValue({
+      selectedYear: selectedDate.getFullYear()
+    }, { emitEvent: false });
 
-      setTimeout(() => {
-        if ('showPicker' in HTMLInputElement.prototype) {
-          input.showPicker();
-        } else {
-          input.focus();
-          input.click();
-        }
-        setTimeout(() => {
-          if (!this.invoiceForm.get('selectedYear')?.value) {
-            input.value = '';
-          }
-        }, 100);
-      }, 10);
-    } else {
-      this.showDatePicker(event);
+    this.updateDateTime();
+  }
+
+  updateDateTime(): void {
+    const selectedMonth = Number(this.invoiceForm.get('selectedMonth')?.value);
+    const selectedYear = Number(this.invoiceForm.get('selectedYear')?.value);
+
+    if (!Number.isInteger(selectedMonth) || selectedMonth < 0 || selectedMonth > 11 ||
+        !Number.isInteger(selectedYear) || selectedYear < 1) {
+      this.invoiceForm.get('dateTime')?.setValue(null);
+      return;
     }
-  }
 
-  showDatePicker(event: Event) {
-    const input = event.target as HTMLInputElement;
-    setTimeout(() => {
-      if ('showPicker' in HTMLInputElement.prototype) {
-        input.showPicker();
-      } else {
-        input.focus();
-        input.click();
-      }
-    }, 0);
-  }
-
-  updateDateTime() {
-    // Получаем значения из формы
-    const selectedMonth = this.invoiceForm.get('selectedMonth')?.value;
-    const selectedYear = this.invoiceForm.get('selectedYear')?.value;
-
-    if (selectedMonth === null || selectedYear === null) return;
-
-    // Создаем дату для первого дня выбранного месяца
     const dateTime = new Date(selectedYear, selectedMonth, 1, 0, 0, 0, 0);
-
-    const formattedDateTime = this.formatDateToISO(dateTime);
-
     this.invoiceForm.patchValue({
-      dateTime: formattedDateTime
+      dateTime: this.formatDateToISO(dateTime)
     });
   }
 
-  onMonthYearChange() {
-    // this.updateDateTime();
-    const DateTime = this.invoiceForm.get('selectedYear')?.value;
-    this.invoiceForm.patchValue({
-      dateTime: DateTime
-    });
+  onMonthYearChange(): void {
+    this.updateDateTime();
   }
 
 
@@ -252,6 +219,7 @@ export class DriverSalaryFormComponent implements OnInit, OnChanges {
       // Добавьте эти контролы
       selectedMonth: [new Date().getMonth()],
       selectedYear: [new Date().getFullYear()],
+      selectedDate: [`${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-01`],
       dateTime: ['', Validators.required],
       directorType: [2],
       amount: [''],
@@ -458,6 +426,7 @@ export class DriverSalaryFormComponent implements OnInit, OnChanges {
           }
           delete data.selectedMonth
           delete data.selectedYear
+          delete data.selectedDate
           data.directorType = this.employeeType;
 
           if (this.employeeType == 2) {
@@ -491,6 +460,7 @@ export class DriverSalaryFormComponent implements OnInit, OnChanges {
 
 
   markAllAsTouched(): void {
+    this.invoiceForm.markAllAsTouched();
     Object.values(this.invoiceForm.controls).forEach(control => {
       control.markAsTouched();
     });

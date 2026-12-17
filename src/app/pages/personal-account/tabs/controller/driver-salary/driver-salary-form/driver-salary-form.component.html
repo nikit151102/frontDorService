@@ -20,7 +20,7 @@
                                 *ngIf="invoiceForm.get('driverEmployeeId')?.touched && invoiceForm.get('driverEmployeeId')?.invalid"
                                 class="p-error">Это поле обязательно</small>
                         </div>
-                        <div class="p-field p-col-12" *ngIf="employeeType == 1 || 6">
+                        <div class="p-field p-col-12" *ngIf="employeeType == 1 || employeeType == 6">
                             <label for="driverEmployeeId">Машина</label>
                             <app-custom-dropdown [options]="ProductTargetOptions" optionLabel="name" optionValue="id"
                                 [selected]="invoiceForm.get('productTargetId')?.value"
@@ -57,8 +57,8 @@
                         </div>
                         <div class="p-field p-col-12 p-md-6">
                             <label for="endDateTime">Дата</label>
-                            <input type="date" formControlName="selectedYear" (click)="showDatePickerWithMonth($event)"
-                                (focus)="showDatePickerWithMonth($event)" (change)="onMonthYearChange()" #dateInput>
+                            <input type="date" formControlName="selectedDate"
+                                (change)="onDateChange($any($event.target).value)">
                             <!-- <select class="modern-select" formControlName="selectedYear" (change)="onMonthYearChange()"
                                 name="year">
                                 <option *ngFor="let year of years" [value]="year">
@@ -74,7 +74,7 @@
                             <label for="amount">Сумма</label>
                             <app-custom-input-number formControlName="amount" [min]="0">
                             </app-custom-input-number>
-                            <small *ngIf="invoiceForm.get('amount')?.touched && invoiceForm.get('workDays')?.invalid"
+                            <small *ngIf="invoiceForm.get('amount')?.touched && invoiceForm.get('amount')?.invalid"
                                 class="p-error">Некорректное значение</small>
                         </div>
 
