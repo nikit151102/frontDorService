@@ -119,7 +119,7 @@
             </td>
 
             <ng-container *ngIf="col.type === 'actions'">
-              <td class="invoice-cell actions-cell">
+              <td class="invoice-cell actions-cell" style="width: 116px; border-right: 2px solid #e2e8f0;">
                 <div class="dropdown">
                   <button class="btn btn-dropdown" style="color: #101010;"
                     (click)="toggleDropdown(product.id)">⋮</button>
@@ -141,7 +141,7 @@
 
           </ng-container>
           <ng-container *ngIf="currentRole == 1">
-            <td>
+            <td style="width: 116px; border-right: 2px solid #e2e8f0;">
               <!-- <button class="btn btn-details" style="color: #101010;"
                     (click)="deleteItem(product.id)">Удалить</button> -->
 
@@ -175,8 +175,7 @@
               <ng-template #emptyCell></ng-template>
             </td>
           </ng-container>
-          <td></td>
-          <td></td>
+          <td style="width: 116px; border-right: 2px solid #e2e8f0;"></td>
         </tr>
       </tfoot>
     </table>
